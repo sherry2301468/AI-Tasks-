@@ -1,0 +1,95 @@
+from collections import deque
+import heapq
+
+maze = [
+    [1, 1, 0, 1, 1, 1, 0, 1, 1, 1],
+    [0, 1, 0, 1, 0, 1, 1, 0, 1, 0],
+    [1, 1, 1, 1, 0, 1, 0, 1, 1, 1],
+    [1, 0, 1, 0, 1, 1, 0, 1, 0, 1],
+    [1, 0, 1, 1, 1, 0, 1, 1, 0, 1],
+    [1, 1, 0, 0, 1, 0, 1, 0, 1, 1],
+    [0, 1, 1, 0, 1, 1, 1, 0, 1, 0],
+    [1, 0, 1, 1, 1, 0, 1, 1, 1, 1],
+    [1, 0, 0, 0, 1, 1, 0, 0, 0, 1],
+    [1, 1, 1, 1, 1, 0, 1, 1, 1, 1]
+]
+
+start = (0, 0)
+goal = (9, 9)
+moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+def bfs(maze, start, goal):
+    queue = deque([(start, [start])])
+    visited = set()
+    steps = 0
+    max_space = 0
+    while queue:
+        (x, y), path = queue.popleft()
+        steps += 1
+        max_space = max(max_space, len(queue))
+        if (x, y) == goal:
+            return path, steps, max_space
+        visited.add((x, y))
+        for dx, dy in moves:
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < len(maze) and 0 <= ny < len(maze[0]):
+                if maze[nx][ny] == 1 and (nx, ny) not in visited:
+                    queue.append(((nx, ny), path + [(nx, ny)]))
+    return None, steps, max_space
+
+def heuristic(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+def astar(maze, start, goal):
+    heap = [(0 + heuristic(start, goal), 0, start, [start])]
+    visited = set()
+    steps = 0
+    max_space = 0
+    while heap:
+        _, cost, current, path = heapq.heappop(heap)
+        steps += 1
+        max_space = max(max_space, len(heap))
+        if current == goal:
+            return path, steps, max_space
+        visited.add(current)
+        for dx, dy in moves:
+            nx, ny = current[0] + dx, current[1] + dy
+            if 0 <= nx < len(maze) and 0 <= ny < len(maze[0]):
+                if maze[nx][ny] == 1 and (nx, ny) not in visited:
+                    new_cost = cost + 1
+                    heapq.heappush(heap, (new_cost + heuristic((nx, ny), goal), new_cost, (nx, ny), path + [(nx, ny)]))
+    return None, steps, max_space
+
+bfs_path, bfs_steps, bfs_space = bfs(maze, start, goal)
+astar_path, astar_steps, astar_space = astar(maze, start, goal)
+
+def print_maze_with_path(maze, path, start, goal):
+    maze_copy = [row[:] for row in maze]
+    for x, y in path:
+        if (x, y) != start and (x, y) != goal:
+            maze_copy[x][y] = '*'
+    sx, sy = start
+    gx, gy = goal
+    maze_copy[sx][sy] = 'S'
+    maze_copy[gx][gy] = 'E'
+    for row in maze_copy:
+        print(" ".join(str(c) for c in row))
+
+print("BFS Result:\n")
+if bfs_path:
+    print_maze_with_path(maze, bfs_path, start, goal)
+    print(f"\nPath length: {len(bfs_path) - 1}")
+    print(f"Nodes explored: {bfs_steps}")
+    print(f"Max space used: {bfs_space}\n")
+
+print("A* Result:\n")
+if astar_path:
+    print_maze_with_path(maze, astar_path, start, goal)
+    print(f"\nPath length: {len(astar_path) - 1}")
+    print(f"Nodes explored: {astar_steps}")
+    print(f"Max space used: {astar_space}\n")
+
+print("Comparison:\n")
+print(f"{'Algorithm':<10} {'Path Length':<15} {'Nodes Explored':<20} {'Max Space Used'}")
+print(f"{'BFS':<10} {len(bfs_path) - 1:<15} {bfs_steps:<20} {bfs_space}")
+print(f"{'A*':<10} {len(astar_path) - 1:<15} {astar_steps:<20} {astar_space}")
